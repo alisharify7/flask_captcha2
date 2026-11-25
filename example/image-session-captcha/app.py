@@ -13,7 +13,7 @@ app = Flask(__name__)
 
 app.config.update(
     {
-        "SECRET_KEY": os.urandom(24),
+        "SECRET_KEY": os.environ["FLASK_SECRET_KEY"],
         "CAPTCHA_IMAGE_ENABLE": True,  # captcha status <True, False> True: Production , False: development
         "CAPTCHA_IMAGE_LOG": True,  # show captcha logs in terminal > stdout
         # captcha settings

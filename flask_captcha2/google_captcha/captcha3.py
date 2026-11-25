@@ -76,9 +76,7 @@ class GoogleCaptcha3(
             )
             self.init_app(app)
 
-        elif (
-            captcha_private_key and captcha_public_key
-        ):  # app is not passed read config from args passed to this method
+        else:  # app is not passed read config from args passed to this method
             kwargs["captcha_private_key"] = captcha_private_key
             kwargs["captcha_public_key"] = captcha_public_key
             kwargs["namespace"] = namespace
@@ -124,15 +122,10 @@ class GoogleCaptcha3(
         self.PRIVATE_KEY = conf_list.get("captcha_private_key")
         self.ENABLED = conf_list.get("captcha_enabled", self.ENABLED)
         self.CAPTCHA_LOG = conf_list.get("captcha_log", self.CAPTCHA_LOG)
-        try:
-            self.SCORE = (
-                self.MINIMUM_SCORE
-                if int(conf_list.get("captcha_score", self.SCORE))
-                < self.MINIMUM_SCORE
-                else int(conf_list.get("captcha_score", self.SCORE))
-            )
-        except ValueError:
-            self.SCORE = self.MINIMUM_SCORE
+        score = float(conf_list.get("captcha_score", self.MINIMUM_SCORE))
+        if not 0 <= score <= 1:
+            raise ValueError("captcha_score must be between 0 and 1")
+        self.SCORE = score
 
         self.NAMESPACE = conf_list.get("namespace", "google-captcha-v3")
 
@@ -159,16 +152,26 @@ class GoogleCaptcha3(
 
         if not self.ENABLED:
             return True
-        response = request.form.get("g-recaptcha-response", None)
-
-        google_response = requests.post(
-            f"{self.GOOGLE_VERIFY_URL}?secret={self.PRIVATE_KEY}&response={response}"
-        )
-        self.debug_log(f"google captcha response {google_response.json()}")
-        return google_response.status_code == 200 and (
-            google_response.json()["success"]
-            and google_response.json()["score"] >= self.SCORE
-        )
+        response = request.form.get("g-recaptcha-response")
+        if not response:
+            return False
+        try:
+            google_response = requests.post(
+                self.GOOGLE_VERIFY_URL,
+                data={"secret": self.PRIVATE_KEY, "response": response},
+                timeout=5,
+            )
+            result = google_response.json()
+            self.debug_log(f"google captcha response {result}")
+            return (
+                google_response.status_code == 200
+                and isinstance(result, dict)
+                and result.get("success") is True
+                and isinstance(result.get("score"), (int, float))
+                and result["score"] >= self.SCORE
+            )
+        except (requests.RequestException, ValueError, TypeError):
+            return False
 
     def render_widget(self, *args, **kwargs) -> Markup:
         """render captcha widget

@@ -9,6 +9,8 @@
 
 # build in
 import base64
+import hashlib
+import hmac
 import secrets
 import string
 from random import SystemRandom
@@ -16,7 +18,7 @@ from random import SystemRandom
 from captcha.image import ImageCaptcha
 
 # libs
-from flask import Flask, session
+from flask import Flask, current_app, session
 from markupsafe import Markup
 
 # flask-captcha2
@@ -159,7 +161,7 @@ class SessionImageCaptcha(BaseImageCaptcha):
         if app:
             if not isinstance(app, Flask):
                 raise ex.NotFlaskApp(f"object {app} is not a flask instance!,")
-            self.init_app(app=app)
+            self.init_app(app=app, namespace=kwargs.get("NAMESPACE", "default"))
         else:
             # object config
             self.LOG = kwargs.get("CAPTCHA_IMAGE_LOG")
@@ -190,7 +192,7 @@ class SessionImageCaptcha(BaseImageCaptcha):
                 height=self.HEIGHT, width=self.WIDTH
             )
 
-    def init_app(self, app: Flask):
+    def init_app(self, app: Flask, namespace: str = "default"):
         """
         app init method, use this method when you using factory design and
         want to separate your extensions in  different file.
@@ -234,7 +236,7 @@ class SessionImageCaptcha(BaseImageCaptcha):
             CAPTCHA_IMAGE_CAPTCHA_LENGTH=app.config.get(
                 "CAPTCHA_IMAGE_CAPTCHA_LENGTH", self.LENGTH
             ),
-            NAMESPACE=app.config.get("NAMESPACE", "default"),
+            NAMESPACE=namespace,
         )
 
     def render_widget(self, *args, **kwargs) -> Markup:
@@ -286,13 +288,15 @@ class SessionImageCaptcha(BaseImageCaptcha):
                 selected["letter"] = self.random_letters
 
             total = sum([letters, numeric, punctuation])
+            if not total:
+                raise ValueError("Enable at least one CAPTCHA character type")
             each_round = self.LENGTH // total
             for each in selected:  # fill the gap
                 captcha_raw_code += selected[each](length=each_round)
 
-            captcha_raw_code += self.random_letters(
+            captcha_raw_code += next(iter(selected.values()))(
                 length=(self.LENGTH - len(captcha_raw_code))
-            )  # fix gap (odd number)
+            )  # fill the remainder with an enabled character type
             self.shuffle_list(captcha_raw_code)  # final shuffle
 
         captcha_raw_code = "".join(captcha_raw_code)
@@ -334,7 +338,18 @@ class SessionImageCaptcha(BaseImageCaptcha):
 
         session_captcha_answer = self.get_answer()
         self.revoke_answer()
-        return session_captcha_answer == captcha_answer
+        if (
+            not isinstance(session_captcha_answer, dict)
+            or not session_captcha_answer.get("nonce")
+            or not session_captcha_answer.get("digest")
+            or not isinstance(captcha_answer, str)
+            or not captcha_answer
+        ):
+            return False
+        digest = self._answer_digest(
+            session_captcha_answer["nonce"], captcha_answer
+        )
+        return hmac.compare_digest(session_captcha_answer["digest"], digest)
 
     def revoke_answer(self) -> None:
         """revoke answer from user's session
@@ -346,10 +361,23 @@ class SessionImageCaptcha(BaseImageCaptcha):
     def set_answer(self, answer: str) -> None:
         """set captcha answer in user's session"""
         if self.ENABLE:
-            session[self.SESSION_KEY_NAME] = answer
+            nonce = secrets.token_hex(16)
+            session[self.SESSION_KEY_NAME] = {
+                "nonce": nonce,
+                "digest": self._answer_digest(nonce, answer),
+            }
 
-    def get_answer(self) -> str:
-        """get the current captcha answer from user's session"""
+    @staticmethod
+    def _answer_digest(nonce: str, answer: str) -> str:
+        key = current_app.secret_key
+        if not key:
+            raise ValueError("Flask SECRET_KEY is required for image CAPTCHA")
+        if isinstance(key, str):
+            key = key.encode("utf-8")
+        return hmac.new(key, f"{nonce}:{answer}".encode(), hashlib.sha256).hexdigest()
+
+    def get_answer(self) -> dict | None:
+        """Get the stored answer digest and nonce from the user's session."""
         return session.get(self.SESSION_KEY_NAME, None)
 
     def __str__(self):

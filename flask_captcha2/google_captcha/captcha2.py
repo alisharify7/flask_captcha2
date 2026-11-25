@@ -79,9 +79,7 @@ class GoogleCaptcha2(
                 logger_name=f"Logger-{namespace}"
             )
 
-        elif (
-            captcha_public_key and captcha_private_key
-        ):  # app is not passed read config from args passed to this method
+        else:  # app is not passed read config from args passed to this method
             kwargs["captcha_private_key"] = captcha_private_key
             kwargs["captcha_public_key"] = captcha_public_key
             kwargs["namespace"] = namespace
@@ -168,17 +166,24 @@ class GoogleCaptcha2(
         if not self.ENABLED:
             return True
 
-        data = {
-            "secret": self.PRIVATE_KEY,
-            "response": request.form.get("g-recaptcha-response", None),
-        }
-        response_google = requests.get(self.GOOGLE_VERIFY_URL, params=data)
-        result = (
-            response_google.status_code == 200
-            and response_google.json()["success"]
-        )
-        self.debug_log(f"google response: {response_google.json()}")
-        return result
+        response = request.form.get("g-recaptcha-response")
+        if not response:
+            return False
+        try:
+            google_response = requests.post(
+                self.GOOGLE_VERIFY_URL,
+                data={"secret": self.PRIVATE_KEY, "response": response},
+                timeout=5,
+            )
+            result = google_response.json()
+            self.debug_log(f"google response: {result}")
+            return (
+                google_response.status_code == 200
+                and isinstance(result, dict)
+                and result.get("success") is True
+            )
+        except (requests.RequestException, ValueError, TypeError):
+            return False
 
     def render_widget(self, *args, **kwargs) -> Markup:
         """render captcha widget

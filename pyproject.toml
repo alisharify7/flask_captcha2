@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "ali sharify", email = "alisharifyofficial@gmail.com" }
 ]
-license = { text = "MIT" }
+license = "MIT"
 requires-python = ">=3.10"
 keywords = [
     "flask",
@@ -24,32 +24,30 @@ dependencies = [
     "requests>=2.30.0",
     "captcha>=0.5.0"
 ]
-
-[project.urls]
-Homepage = "https://github.com/alisharify7/flask_captcha2"
-
-[tool.setuptools.packages.find]
-where = ["."]
-exclude = ["tests*"]
-
-[build-system]
-requires = ["setuptools>=61.0"]
-build-backend = "setuptools.build_meta"
-
 classifiers = [
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
-    "Programming Language :: Python",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Environment :: Web Environment",
     "Topic :: Security",
     "Topic :: Internet :: WWW/HTTP",
     "Framework :: Flask"
 ]
+
+[project.urls]
+Homepage = "https://github.com/alisharify7/flask_captcha2"
+Documentation = "https://alisharify7.github.io/flask_captcha2/"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["flask_captcha2*"]
+
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
 
 [dependency-groups]
 dev = [

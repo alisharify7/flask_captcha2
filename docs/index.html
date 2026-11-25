@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Flask-captcha2 documentation for reCAPTCHA v2, v3, and local image CAPTCHA.">
+  <title>Flask-captcha2 documentation</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <nav aria-label="Primary navigation">
+      <a class="brand" href="#top">Flask-captcha2</a>
+      <div><a href="#quickstart">Quickstart</a><a href="#modes">Modes</a><a href="#reference">Reference</a><a href="https://github.com/alisharify7/flask_captcha2">GitHub</a></div>
+    </nav>
+    <div class="hero-content" id="top">
+      <p class="eyebrow">FLASK EXTENSION · PYTHON 3.10+</p>
+      <h1>Protect Flask forms with a few lines of Python.</h1>
+      <p>Google reCAPTCHA v2 and v3, plus a session-backed image CAPTCHA. Render the challenge in a template and verify it in your route.</p>
+      <a class="button" href="#quickstart">Get started</a>
+      <a class="secondary" href="https://pypi.org/project/Flask-captcha2/">View on PyPI</a>
+    </div>
+  </header>
+  <main>
+    <section id="quickstart" aria-labelledby="quickstart-title">
+      <p class="eyebrow">01 / QUICKSTART</p>
+      <h2 id="quickstart-title">A working v2 integration</h2>
+      <p>Create <a href="https://www.google.com/recaptcha/admin/create">reCAPTCHA keys</a> for your domain. Keep the secret on your server. Install with <code>pip install flask-captcha2</code>.</p>
+      <div class="code-grid">
+        <div><h3>app.py</h3><pre><code>import os
+from flask import Flask, render_template, request
+from flask_captcha2 import FlaskCaptcha
+
+app = Flask(__name__)
+manager = FlaskCaptcha(app)
+recaptcha = manager.generate_google_captcha_v2(
+    namespace="signup",
+    conf={
+        "captcha_public_key": os.environ["RECAPTCHA_SITE_KEY"],
+        "captcha_private_key": os.environ["RECAPTCHA_SECRET_KEY"],
+        "captcha_enabled": True,
+    },
+)
+
+@app.route("/signup", methods=["GET", "POST"])
+def signup():
+    if request.method == "POST":
+        if not recaptcha.is_verify():
+            return "CAPTCHA failed", 400
+        return "Verified"
+    return render_template("signup.html")</code></pre></div>
+        <div><h3>templates/signup.html</h3><pre><code>&lt;form method="post"&gt;
+  {{ captcha.render_captcha(namespace="signup") }}
+  &lt;button type="submit"&gt;Continue&lt;/button&gt;
+&lt;/form&gt;</code></pre><p class="note">Always verify on the server before accepting the form. A disabled CAPTCHA intentionally bypasses verification.</p></div>
+      </div>
+    </section>
+    <section id="modes" aria-labelledby="modes-title">
+      <p class="eyebrow">02 / MODES</p>
+      <h2 id="modes-title">Choose the challenge</h2>
+      <div class="cards">
+        <article><h3>reCAPTCHA v2</h3><p>Visible checkbox or invisible challenge. Use <code>generate_google_captcha_v2</code> and call <code>is_verify()</code> on POST.</p><a href="https://github.com/alisharify7/flask_captcha2/tree/main/example/google_captcha2">Runnable example</a></article>
+        <article><h3>reCAPTCHA v3</h3><p>Score-based check. Set <code>captcha_score</code> from 0 to 1; the default is 0.5. Render inside a form with a matching <code>parent_form_id</code>.</p><a href="https://github.com/alisharify7/flask_captcha2/tree/main/example/google_captcha3">Runnable example</a></article>
+        <article><h3>Local image</h3><p>Session-backed image with a single-use answer digest. Configure a stable Flask <code>SECRET_KEY</code> and pass the typed answer to <code>is_verify</code>.</p><a href="https://github.com/alisharify7/flask_captcha2/tree/main/example/image-session-captcha">Runnable example</a></article>
+      </div>
+    </section>
+    <section id="reference" aria-labelledby="reference-title">
+      <p class="eyebrow">03 / REFERENCE</p>
+      <h2 id="reference-title">Configuration and behavior</h2>
+      <div class="reference-grid">
+        <div><h3>Google keys</h3><p><code>captcha_public_key</code> and <code>captcha_private_key</code> are required. Pass a <code>conf</code> dictionary when creating each CAPTCHA, or put those lower-case keys in <code>app.config</code>.</p></div>
+        <div><h3>Names and templates</h3><p>Use a unique <code>namespace</code> for each instance. The same value goes into <code>captcha.render_captcha(namespace="…")</code> in Jinja.</p></div>
+        <div><h3>Verification</h3><p>Google verification reads <code>g-recaptcha-response</code> from the submitted form. Missing responses and failed requests are rejected. Local image answers are consumed after one attempt.</p></div>
+        <div><h3>v3 forms</h3><p>Call <code>generate_google_captcha_v3</code>. Render with <code>parent_form_id="signup-form"</code> and optional <code>button_text</code> inside the form with that ID. The widget provides the submit button.</p></div>
+      </div>
+      <p class="more">Need a complete app? Browse the <a href="https://github.com/alisharify7/flask_captcha2/tree/main/example">example directory</a> or the <a href="https://github.com/alisharify7/flask_captcha2">source repository</a>.</p>
+    </section>
+  </main>
+  <footer>Flask-captcha2 · MIT license · <a href="https://github.com/alisharify7/flask_captcha2">Source on GitHub</a></footer>
+</body>
+</html>

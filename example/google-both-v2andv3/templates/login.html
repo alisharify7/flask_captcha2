@@ -19,9 +19,9 @@
 
     {# version 2 google captcha  #}
     {{ captcha.render_captcha (
-        model_name='g-captcha2',
+        namespace='g-captcha2',
         css_class='custom-css-class-for-this-captcha',
-        inline_css	='text:red;',
+        inline_css='text:red;',
         id='g-captcha-v2',
         dataset="data-ok='true';"
     ) }}
@@ -36,7 +36,7 @@
     <input placeholder="password" type="password" name="password" id="">
     <br>
     {{ captcha.render_captcha (
-                model_name='g-captcha3',
+                namespace='g-captcha3',
                 css_class='custom-class-name',
                 id="SubmitBtnForm",
                 inline_css=" background-color:blue; color:white; font-size:2rem;",

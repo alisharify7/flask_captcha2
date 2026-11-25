@@ -49,7 +49,7 @@ class FlaskCaptcha(LoggerMixin):
     CAPTCHA_TYPES = [
         "google-captcha-v2",
         "google-captcha-v3",
-        "local-session-captcha-image",
+        "local-captcha-image",
     ]
 
     def __init__(self, app: Flask) -> None:
@@ -78,19 +78,18 @@ class FlaskCaptcha(LoggerMixin):
         )
         app.config[self.CAPTCHA_OBJECT_MAPPER_KEY_NAME] = dict()
 
-    @classmethod
-    def create(cls, captcha_type: str, *args, **kwargs):
+    def create(self, captcha_type: str, *args, **kwargs):
         # Factory method for creating captcha object manager
-        if type not in cls.CAPTCHA_TYPES:
-            raise RuntimeError("invalid type, type must be one of ")
+        if captcha_type not in self.CAPTCHA_TYPES:
+            raise RuntimeError(f"invalid captcha type: {captcha_type}")
 
         match captcha_type:
             case "google-captcha-v2":
-                return cls.generate_google_captcha_v2(*args, **kwargs)
+                return self.generate_google_captcha_v2(*args, **kwargs)
             case "google-captcha-v3":
-                return cls.generate_google_captcha_v3(*args, **kwargs)
+                return self.generate_google_captcha_v3(*args, **kwargs)
             case "local-captcha-image":
-                return cls.generate_session_image_captcha(*args, **kwargs)
+                return self.generate_session_image_captcha(*args, **kwargs)
             case _:
                 raise RuntimeError(
                     "invalid captcha type: {}".format(captcha_type)
@@ -239,7 +238,7 @@ class FlaskCaptcha(LoggerMixin):
         """
         if not namespace:
             raise ValueError("captcha should have a name!")
-        if not self.__is_namespace_exists(namespace=namespace):
+        if self.__is_namespace_exists(namespace=namespace):
             raise ValueError("duplicated captcha name!")
 
         if conf and isinstance(conf, dict):  # custom config is passed

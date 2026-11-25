@@ -3,13 +3,6 @@ example :
     google captcha version 2 and version 3 together
 """
 
-try:
-    from dotenv import load_dotenv
-except ImportError:
-    raise ValueError(
-        "dotenv library is not installed, install it with `pip install python-dotenv` "
-    )
-
 import os
 
 from flask import Flask, render_template
@@ -18,31 +11,30 @@ from flask_captcha2 import FlaskCaptcha
 
 app = Flask(__name__)
 
-load_dotenv()  # load all environment variables
 
 # creating each captcha object config
 google_captcha2_config_list = {
-    "CAPTCHA_PRIVATE_KEY": os.environ.get("PRIVATE_KEY_V2", ""),
-    "CAPTCHA_PUBLIC_KEY": os.environ.get("PUBLIC_KEY_V2", ""),
-    "CAPTCHA_ENABLED": True,  # captcha status <True, False> True: Production , False: development
-    "CAPTCHA_LOG": True,  # show captcha logs in console
-    "CAPTCHA_LANGUAGE": "en",  # captcha language
+    "captcha_private_key": os.environ.get("PRIVATE_KEY_V2", ""),
+    "captcha_public_key": os.environ.get("PUBLIC_KEY_V2", ""),
+    "captcha_enabled": True,  # captcha status <True, False> True: Production , False: development
+    "captcha_log": True,  # show captcha logs in console
+    "captcha_language": "en",  # captcha language
 }
 
 google_captcha3_config_list = {
-    "CAPTCHA_PRIVATE_KEY": os.environ.get("PRIVATE_KEY_V3", ""),
-    "CAPTCHA_PUBLIC_KEY": os.environ.get("PUBLIC_KEY_V3", ""),
-    "CAPTCHA_ENABLED": True,  # captcha status <True, False> True: Production , False: development
-    "CAPTCHA_SCORE": 0.5,  # google captcha version3 works with scores
-    "CAPTCHA_LOG": True,  # show captcha requests and logs in terminal > stdout
+    "captcha_private_key": os.environ.get("PRIVATE_KEY_V3", ""),
+    "captcha_public_key": os.environ.get("PUBLIC_KEY_V3", ""),
+    "captcha_enabled": True,  # captcha status <True, False> True: Production , False: development
+    "captcha_score": 0.5,  # google captcha version3 works with scores
+    "captcha_log": True,  # show captcha requests and logs in terminal > stdout
 }
 
 Master_captcha = FlaskCaptcha(app=app)  # app is required
-google_captcha2 = Master_captcha.get_google_captcha_v2(
-    name="g-captcha2", conf=google_captcha2_config_list
+google_captcha2 = Master_captcha.generate_google_captcha_v2(
+    namespace="g-captcha2", conf=google_captcha2_config_list
 )  # pass config directly to method
-google_captcha3 = Master_captcha.get_google_captcha_v3(
-    name="g-captcha3", conf=google_captcha3_config_list
+google_captcha3 = Master_captcha.generate_google_captcha_v3(
+    namespace="g-captcha3", conf=google_captcha3_config_list
 )  # pass config directly to method
 
 

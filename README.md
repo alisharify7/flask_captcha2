@@ -1,300 +1,72 @@
-flask captcha2
-===============
+# Flask-captcha2
 
-<img src="https://github.com/alisharify7/flask_captcha2/blob/main/docs/flask-captcha2-black.png?raw=true">
+A Flask extension for Google reCAPTCHA v2, reCAPTCHA v3, and a session-backed image CAPTCHA. Requires Python 3.10 or newer.
 
-Flask plugin to integrate Google-captcha (version 2, 3) and local
-captcha (image, voice) with Flask applications
+[Documentation](https://alisharify7.github.io/flask_captcha2/) · [Examples](./example) · [PyPI](https://pypi.org/project/Flask-captcha2/)
 
-<a href="https://www.coffeete.ir/alisharify7">Donate/Support [Optional]</a>
+## Install
 
-<img alt="GitHub repo size" src="https://img.shields.io/github/repo-size/alisharify7/flask_captcha2"> <img alt="GitHub contributors" src="https://img.shields.io/github/contributors/alisharify7/flask_captcha2"> <img alt="GitHub repo Licence" src="https://img.shields.io/pypi/l/flask_captcha2">
-
-[![Latest version](https://img.shields.io/pypi/v/Flask-captcha2)](https://pypi.python.org/pypi/Flask-captcha2)[![Supported python versions](https://img.shields.io/pypi/pyversions/Flask-captcha2)](https://pypi.python.org/pypi/flask_captcha2) [![Downloads](https://static.pepy.tech/badge/flask-captcha2)](https://pepy.tech/project/flask-captcha2) [![Downloads](https://static.pepy.tech/badge/flask-captcha2/month)](https://pepy.tech/project/flask-captcha2)
-
-
-🚀 demo
-------------------
-
-<img src="./docs/session-image-captcha-2.png">
-<img src="./docs/session-image-captcha-1.png">
-<img src="./docs/google-captcha.webp" width="50%">
-
-🔨 0.0 How to install:
--------------------
-
-``` {.}
-pip install -U flask_captcha2
+```sh
+pip install flask-captcha2
 ```
 
-🔧 0.1 how to use:
----------------
+## Google reCAPTCHA v2
+
+Create [reCAPTCHA keys](https://www.google.com/recaptcha/admin/create) for your site's domain. Keep the secret key on the server; pass it through an environment variable or secret manager.
 
 ```python
-from flask import Flask
+import os
+from flask import Flask, render_template, request
 from flask_captcha2 import FlaskCaptcha
 
 app = Flask(__name__)
+manager = FlaskCaptcha(app)
+recaptcha = manager.generate_google_captcha_v2(
+    namespace="signup",
+    conf={
+        "captcha_public_key": os.environ["RECAPTCHA_SITE_KEY"],
+        "captcha_private_key": os.environ["RECAPTCHA_SECRET_KEY"],
+        "captcha_enabled": True,
+    },
+)
 
-
- google_captcha2_config_list = {
-     "CAPTCHA_PRIVATE_KEY": "hish !",
-     "CAPTCHA_PUBLIC_KEY": "hish !",
-     'CAPTCHA_ENABLED': True,  # captcha status <True, False>
-     "CAPTCHA_LOG": True, # show captcha logs in console
-     "CAPTCHA_LANGUAGE": "en" # captcha language
- }
-
- google_captcha3_config_list = {
-     "CAPTCHA_PRIVATE_KEY": "hish !",
-     "CAPTCHA_PUBLIC_KEY": "hish !",
-     'CAPTCHA_ENABLED': True,  # captcha status <True, False>
-     "CAPTCHA_SCORE": 0.5,  #google captcha version3 works with scores
-     "CAPTCHA_LOG": True  # show captcha requests and logs in terminal > stdout
- }
-
- captcha_manager = FlaskCaptcha(app=app)  # app is required
- # passing config list directly
- google_captcha2 = captcha_manager.get_google_captcha_v2(name='g-captcha2', conf=google_captcha2_config_list)
- google_captcha3 = captcha_manager.get_google_captcha_v3(name='g-captcha3', conf=google_captcha3_config_list)
- # Namespaces are important. Do not use repeated names and choose names with meaning.
+@app.route("/signup", methods=["GET", "POST"])
+def signup():
+    if request.method == "POST":
+        if not recaptcha.is_verify():
+            return "CAPTCHA verification failed", 400
+        return "Verified"
+    return render_template("signup.html")
 ```
 
-## example:
-
-```python
-# you can also pass nothing and it will be uses app.config for filling configs
- app.config.update(google_captcha3_config_list) # set configs in app.config
- MainCaptcha = FlaskCaptcha(app=app)
- # No need to send conf_list, it will be set automatically from app.config
- google_captcha2 = MainCaptcha.get_google_captcha_v2(name='g-captcha2')
-```
-
-0.2 how use in templates for rendering Captcha Widget:
-------------------------------------------------------
-
-#### Use < captcha.render_captcha > Filter to render a captcha in html
-
-##### -> Remember namespaces argument in crating a captcha object
-
-```python
-google_captcha2 = MainCaptcha.get_google_captcha_v2(name='g-captcha2') # name
-google_captcha3 = MainCaptcha.get_google_captcha_v3(name='g-captcha3') # name
-```
-
-for rendering a captcha width you should pass name to < model_name > in < captcha.render_captcha >
-
-## rendering Google Version 2 Captcha:
+In `templates/signup.html`:
 
 ```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Captcha version 2</title>
-</head>
-<body>
-
- <form method="POST" action="some-url">
-     <input placeholder="username" type="text" name="username" id="">
-     <br>
-     <input placeholder="password" type="password" name="password" id="">
-     <br>
-     <input value="submit" type="submit">
-
-     {#
-        all available parameter for google captcha version 2:
-            model_name: required,
-            id: optional,
-            css_class: optional,
-            inline_css: optional,
-            js_event: optional,
-            dataset: optional,
-     #}
-
-
-     {{
-     captcha.render_captcha (
-            # [Required] namespace
-             model_name='g-captcha2',
-
-            # [Optional] add id to captcha widget
-             id='g-captcha-v2',
-
-            # [Optional] add css class to captcha widget
-            css_class='p-2 btn btn-primary',
-
-            # [Optional] add inline css to captcha widget
-            inline_css='font-size:10px;',
-
-            # [Optional] add dataset to captcha widget
-            dataset="data-checked='true';"
-
-            # [Optional] add js event to captcha widget
-            js_event="onclick(alert('clicked!'))",
-        )
-     }}
-
- </form>
-</body>
-</html>
+<form method="post">
+  {{ captcha.render_captcha(namespace="signup") }}
+  <button type="submit">Continue</button>
+</form>
 ```
 
-## Google captcha version 2 `render` parameters
+The CAPTCHA must be checked on the server before processing the form. `captcha_enabled=False` bypasses verification and should only be used intentionally in development or tests.
 
-| parameter  | description                      | type | status     |
-|------------|----------------------------------|------|------------|
-| model_name | namespace                        | str  | `Required` |
-| id         | id of captcha widget in html     | str  | `Optional` |
-| css_class  | add css class to captcha widget  | str  | `Optional` |
-| inline_css | add inline css to captcha widget | str  | `Optional` |
-| dataset    | add dataset to captcha widget    | str  | `Optional` |
-| js_event   | add js event to captcha widget   | str  | `Optional` |
+## Other modes
 
-## rendering Google Version 3 Captcha :
+- **v3:** call `generate_google_captcha_v3` with the same key settings and `captcha_score` between 0 and 1 (default 0.5). Render with `{{ captcha.render_captcha(namespace="signup", parent_form_id="signup-form", button_text="Continue") }}` inside `<form id="signup-form" method="post">`. The widget supplies the submit button.
+- **Local image:** set a stable Flask `SECRET_KEY`, call `generate_session_image_captcha(namespace="image")`, render with `{{ captcha.render_captcha(namespace="image") }}`, and check `image.is_verify(captcha_answer=request.form.get("captcha", ""))`. The answer is single use and stored as a keyed digest in the session. See the [image example](./example/image-session-captcha/).
 
-```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Captcha version 3</title>
-</head>
-<body>
+Each CAPTCHA instance needs a distinct namespace. For full runnable apps, see [v2](./example/google_captcha2/), [v3](./example/google_captcha3/), and [combined](./example/google-both-v2andv3/).
 
- <form method="POST" action="/v3" id="ParentForm"> # <---- parent_form_id
+## Documentation site
 
-{# you can also use Flask-wtf forms #}
- <input placeholder="username" type="text" name="username" id="">
- <br>
- <input placeholder="password" type="password" name="password" id="">
- <br>
- {{
-     captcha.render_captcha (
-     # [Required] Namespace
-     model_name='g-captcha3'
+The static site lives in [`docs/index.html`](./docs/index.html). The [Pages workflow](./.github/workflows/pages.yml) deploys it on pushes to `main`. In repository **Settings → Pages**, select **GitHub Actions** as the build and deployment source. The site will be available at `https://alisharify7.github.io/flask_captcha2/` after the first successful run.
 
-     # [Optional] add id to captcha widget
-     id="SubmitBtnForm"
+## Development
 
-     # [Optional] add custom css class to captcha widget
-     css_class='custom-class-name'
-
-     # [Optional] inline css of captcha widget
-     inline_css="background-color:blue; color:white; font-size:2rem;"
-
-     # [Optional] add dataset to captcha widget
-     dataset="data-ok='true' data-test='test data set check' "
-
-     # [Required] if of parent form
-     parent_form_id="ParentForm"
-
-     # [Required] text content of the submit button
-     button_text="submit This Form"
-
-     # [Optional] javascript event of captcha widget
-     js_event="onclick='alert('this is inline event');' "
-
-     # [Optional] set visibility of captcha widget in bottom right corner,
-     # this parameter doesn't disable captcha, its only hidden the captcha in
-     # the page, but captcha still works
-     hide_badge=True
-     )
- }}
- </form>
-</body>
-</html>
+```sh
+uv run pytest -q
 ```
 
-## Google captcha version 3 `render` parameters
+For a single example, install its `requirements.txt`, set the keys listed in its README, then run `python app.py` from that example directory.
 
-| parameter      | description                                                                                                                                                       | type | status     |
-|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|------|------------|
-| model_name     | namespace                                                                                                                                                         | str  | `Required` |
-| id             | id of captcha widget in html                                                                                                                                      | str  | `Optional` |
-| css_class      | add css class to captcha widget                                                                                                                                   | str  | `Optional` |
-| inline_css     | add inline css to captcha widget                                                                                                                                  | str  | `Optional` |
-| dataset        | add dataset to captcha widget                                                                                                                                     | str  | `Optional` |
-| js_event       | add js event to captcha widget                                                                                                                                    | str  | `Optional` |
-| parent_form_id | id of parent form element                                                                                                                                         | str  | `Required` |
-| hide_badge     | set visibility of captcha widget in bottom right corner, this parameter doesn't disable captcha, its only hidden the captcha in the page, but captcha still works | str  | `Optional` |
-| button_text    | text context of the captcha button                                                                                                                                | str  | `Required` |
-
-0.3 How to verify Captcha:
------------------------
-
-Use the is_verify method on captcha objects for validating a request that
-contains a captcha
-
-```python
-@app.route("/g-v2-verify/", methods=["POST"])
-def index():
-    # with is_verify method verify the captcha
-    if google_captcha2.is_verify():
-        return "Captcha is ok."
-    else:
-        return "Try again!"
-
-@app.route("/g-v3-verify/", methods=["POST"])
-def index():
-    # with the is_verify method verify the captcha
-    if google_captcha3.is_verify():
-        return "Captcha is ok."
-    else:
-        return "Try again!"
-```
-
-
-## Star History
-
-[![Stargazers over time](https://starchart.cc/alisharify7/flask_captcha2.svg?variant=adaptive)](https://starchart.cc/alisharify7/flask_captcha2)
-
-### Version History:
-
--   version 2.0.0 Released: May 18, 2023
-
--   Changes: - None
-
--   version 2.0.1 Released: June 9, 2023
-
--   Changes:
-
-    > -   Change FlaskCaptcha Class to FlaskCaptcha2
-    > -   Fix bug in rendering captcha widget when captcha-enable was False
-
--   version 3.0.0 Released: September 9, 2023
-
--   Changes:
-
-    > -   Change package structure
-    > -   Add Captcha version 3 and fix some bugs in Captcha version 2
-
--   version 3.0.4 Released: October 27, 2023
--   Changes:
-
-    > -   reformat/Refactor project structure
-    > -   adding FlaskCaptcha Master class
-    > -   adding getFlaskCaptcha3 method for getting google-captcha
-    >     version 3
-    > -   adding getFlaskCaptcha2 method for getting google-captcha version 2
-    > -   adding namespacing for each captcha
-    > -   adding the ability to create multiple captchas with different versions
-    > -   adding Pytest base test
-
-
-- version 3.0.5 Released: July 21, 2024
--   Changes:
-
-    > -   reformat/Refactor code
-    > -   rename render_captcha parameters
-
-- version 3.1.0 Released: September 28, 2024
--   Changes:
-
-    > -   reformat/Refactor code
-    > -   Refactoring all method and function signatures to adhere to PEP8 input parameter naming conventions.
-    > -   minor changes.
+MIT license.

@@ -3,13 +3,6 @@ example :
     google captcha version 2
 """
 
-try:
-    from dotenv import load_dotenv
-except ImportError:
-    raise ValueError(
-        "dotenv library is not installed, install it with `pip install python-dotenv` "
-    )
-
 import os
 
 from flask import Flask, render_template
@@ -18,11 +11,10 @@ from flask_captcha2 import FlaskCaptcha
 
 app = Flask(__name__)
 
-load_dotenv()
 
 hidden_conf = {
-    "captcha_private_key": os.environ.get("captcha_private_key", ""),
-    "captcha_public_key": os.environ.get("captcha_public_key", ""),
+    "captcha_private_key": os.environ.get("PRIVATE_KEY_V2", ""),
+    "captcha_public_key": os.environ.get("PUBLIC_KEY_V2", ""),
     "captcha_enabled": True,  # captcha status <True, False> True: Production , False: development
     "captcha_log": True,  # show captcha logs in console
     "captcha_language": "en",  # captcha language
@@ -31,8 +23,8 @@ hidden_conf = {
 }
 
 simple_conf = {
-    "captcha_private_key": os.environ.get("captcha_private_key", ""),
-    "captcha_public_key": os.environ.get("captcha_public_key", ""),
+    "captcha_private_key": os.environ.get("PRIVATE_KEY_V2", ""),
+    "captcha_public_key": os.environ.get("PUBLIC_KEY_V2", ""),
     "captcha_enabled": True,  # captcha status <True, False> True: Production , False: development
     "captcha_log": True,  # show captcha logs in console
     "captcha_language": "en",  # captcha language
@@ -74,4 +66,4 @@ def index_get():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0", port=5555, threaded=False)
+    app.run(debug=True)

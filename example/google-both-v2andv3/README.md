@@ -1,15 +1,14 @@
-## flask application with google-captcha version3 and version2 together
+# Google reCAPTCHA v2 and v3 example
 
-### before running app set these configs in environment variables
+Register separate keys for v2 and v3 on your development domain. From this directory:
 
-    PUBLIC_KEY_V3, -> sitekey
-    PRIVATE_KEY_V3 -> secret_key
+```sh
+pip install -r requirements.txt
+export PUBLIC_KEY_V2='your-v2-site-key'
+export PRIVATE_KEY_V2='your-v2-secret-key'
+export PUBLIC_KEY_V3='your-v3-site-key'
+export PRIVATE_KEY_V3='your-v3-secret-key'
+python app.py
+```
 
-    PUBLIC_KEY_V2, -> sitekey
-    PRIVATE_KEY_V2 -> secret_key
-
-### run app:
-
-    flask run
-    or
-    python app.py
+Open http://127.0.0.1:5000/. Each form uses its own namespace and verification route. Add `127.0.0.1` to your reCAPTCHA domain settings.

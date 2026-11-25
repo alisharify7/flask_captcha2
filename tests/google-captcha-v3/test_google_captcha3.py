@@ -5,22 +5,22 @@ from markupsafe import Markup
 def test_captcha_config_is_correct(googlecaptcha3, app):
     """This test ensure that Flask-Captcha can read and apply all config correctly
     from app.config object to google-captcha-v2 object"""
-    assert googlecaptcha3.PRIVATE_KEY == app.config.get("CAPTCHA_PRIVATE_KEY")
-    assert googlecaptcha3.PUBLIC_KEY == app.config.get("CAPTCHA_PUBLIC_KEY")
-    assert googlecaptcha3.ENABLED == app.config.get("CAPTCHA_ENABLED")
-    assert googlecaptcha3.CAPTCHA_LOG == app.config.get("CAPTCHA_LOG")
-    assert googlecaptcha3.SCORE == app.config.get("CAPTCHA_SCORE")
+    assert googlecaptcha3.PRIVATE_KEY == app.config.get("captcha_private_key")
+    assert googlecaptcha3.PUBLIC_KEY == app.config.get("captcha_public_key")
+    assert googlecaptcha3.ENABLED == app.config.get("captcha_enabled")
+    assert googlecaptcha3.CAPTCHA_LOG == app.config.get("captcha_log")
+    assert googlecaptcha3.SCORE == app.config.get("captcha_score")
     assert googlecaptcha3.MINIMUM_SCORE == 0.5
 
 
 def test_refresh_captcha_config(googlecaptcha3, app):
     """Test refresh method work properly"""
     # change the app config while the app running <captcha config in app.config>
-    app.config["CAPTCHA_LOG"] = True
-    assert googlecaptcha3.CAPTCHA_LOG != app.config["CAPTCHA_LOG"]
+    app.config["captcha_log"] = True
+    assert googlecaptcha3.CAPTCHA_LOG != app.config["captcha_log"]
 
     googlecaptcha3.refresh_conf(app)  # refresh new config from flask App
-    assert googlecaptcha3.CAPTCHA_LOG == app.config["CAPTCHA_LOG"]
+    assert googlecaptcha3.CAPTCHA_LOG == app.config["captcha_log"]
 
 
 def test_load_captcha_in_html(
@@ -30,11 +30,11 @@ def test_load_captcha_in_html(
         # test unknown name
         captcha = app.template_context_processors[None][-1]()[
             "captcha"
-        ].render_captcha(model_name="unknown-name")
+        ].render_captcha(namespace="unknown-name")
 
     captcha = app.template_context_processors[None][-1]()[
         "captcha"
-    ].render_captcha(model_name="flask-captcha-v3", **captcha3_template_conf)
+    ].render_captcha(namespace="flask-captcha-v3", **captcha3_template_conf)
     assert isinstance(captcha, Markup)
     assert f'data-sitekey="{googlecaptcha3.PUBLIC_KEY}"' in captcha
     assert (
@@ -50,7 +50,7 @@ def test_load_captcha_in_html(
     captcha3_template_conf["hide_badge"] = True
     captcha = app.template_context_processors[None][-1]()[
         "captcha"
-    ].render_captcha(model_name="flask-captcha-v3", **captcha3_template_conf)
+    ].render_captcha(namespace="flask-captcha-v3", **captcha3_template_conf)
     hidden_badge_style = Markup(
         "<style>.grecaptcha-badge {visibility: hidden;}</style>"
     )
@@ -68,7 +68,7 @@ def test_captcha_enable_on(
     captcha = app.template_context_processors[None][-1]()[
         "captcha"
     ].render_captcha(
-        model_name="flask-captcha-v3", conf=captcha3_template_conf
+        namespace="flask-captcha-v3", conf=captcha3_template_conf
     )
     assert captcha != Markup(" ")  # return default input-type submit
 
@@ -92,7 +92,7 @@ def test_captcha_enable_off(
     captcha = app.template_context_processors[None][-1]()[
         "captcha"
     ].render_captcha(
-        model_name="flask-captcha-v3", conf=captcha3_template_conf
+        namespace="flask-captcha-v3", conf=captcha3_template_conf
     )
     assert captcha != Markup(
         " "
